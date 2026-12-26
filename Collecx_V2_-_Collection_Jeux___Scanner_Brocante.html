@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Collecx</title>
+
+  <!-- Balises PWA iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Collecx">
+  <meta name="theme-color" content="#0F1117">
+
+  <!-- Librairie de scan caméra (codes-barres EAN) -->
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #0F1117;
+      --bg-card: #171A23;
+      --bg-surface: #222633;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #5B6CFF;
+      --accent-2: #7C4DFF;
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --green: #10B981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --danger: #EF4444;
+      --text-primary: #F8FAFC;
+      --text-secondary: #A3AEC2;
+      --text-muted: #6B768C;
+      --radius-sm: 12px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 88px);
+      background-image: radial-gradient(circle at 80% -10%, rgba(91, 108, 255, 0.12), transparent 45%);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* En-tête discret */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(91, 108, 255, 0.35);
+    }
+
+    .brand-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    /* HERO CARD */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      background: linear-gradient(135deg, rgba(91, 108, 255, 0.24) 0%, rgba(124, 77, 255, 0.18) 55%, var(--bg-card) 100%);
+      border: 1px solid rgba(124, 138, 255, 0.28);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      margin-bottom: 14px;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      right: -30px;
+      top: -30px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124, 77, 255, 0.32), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(248, 250, 252, 0.72);
+      margin-bottom: 4px;
+    }
+
+    .hero-value {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: #FFFFFF;
+    }
+
+    .hero-count-box {
+      background-color: rgba(15, 17, 23, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 14px;
+      text-align: center;
+      min-width: 72px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hero-count-num {
+      font-size: 20px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.1;
+    }
+
+    .hero-count-label {
+      font-size: 11px;
+      color: rgba(248, 250, 252, 0.7);
+      font-weight: 500;
+    }
+
+    .autosave-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 14px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background-color: var(--green-soft);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #6EE7B7;
+      font-size: 11.5px;
+      font-weight: 600;
+      position: relative;
+      z-index: 1;
+    }
+
+    .autosave-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* DEUX GROS BOUTONS D'ACTION */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .action-tile {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .action-tile:active {
+      transform: scale(0.97);
+    }
+
+    .action-tile-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px rgba(91, 108, 255, 0.32);
+    }
+
+    .action-tile-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.14));
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #FDE68A;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .action-tile-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background-color: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .action-tile-amber .action-tile-icon {
+      background-color: rgba(245, 158, 11, 0.22);
+      color: #FBBF24;
+    }
+
+    .action-tile-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .action-tile-sub {
+      font-size: 11px;
+      opacity: 0.82;
+      font-weight: 500;
+      margin-top: -6px;
+    }
+
+    /* Recherche & Filtres */
+    .search-row {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-row svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 15px;
+      padding: 12px 13px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      background-color: #262B3A;
+    }
+
+    .search-input {
+      padding-left: 42px;
+      background-color: var(--bg-card);
+      border-radius: 14px;
+    }
+
+    .chips-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .chips-scroll::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(91, 108, 255, 0.35);
+    }
+
+    /* Grille de collection 2 colonnes premium */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .game-card {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      aspect-ratio: 3 / 4;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+      transition: transform 0.16s ease, border-color 0.2s ease;
+    }
+
+    .game-card:active {
+      transform: scale(0.97);
+      border-color: var(--border-strong);
+    }
+
+    .game-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-no-img {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #1E2230, #12151E);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .card-top-badges {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      z-index: 2;
+    }
+
+    .pill-badge {
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      background-color: rgba(15, 17, 23, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
+
+    .pill-price {
+      background-color: rgba(91, 108, 255, 0.88);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .card-overlay-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 36px 10px 10px;
+      background: linear-gradient(to top, rgba(10, 12, 18, 0.96) 15%, rgba(10, 12, 18, 0.65) 55%, transparent 100%);
+      z-index: 2;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 3px;
+    }
+
+    .card-meta {
+      font-size: 11.5px;
+      color: rgba(226, 232, 240, 0.78);
+      font-weight: 500;
+    }
+
+    /* État vide */
+    .empty-state {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 20px;
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(91, 108, 255, 0.18), rgba(124, 77, 255, 0.12));
+      border: 1px solid rgba(91, 108, 255, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #93A4FF;
+      margin-bottom: 14px;
+    }
+
+    .empty-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .empty-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      max-width: 290px;
+      margin: 0 auto 20px;
+    }
+
+    /* Vues */
+    .view-section {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Panneaux / Cartes */
+    .panel-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .panel-card-amber {
+      border-color: rgba(245, 158, 11, 0.3);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--bg-card) 40%);
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Boutons génériques */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 15px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.14s ease, opacity 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(91, 108, 255, 0.28);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #111318;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.24);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      border-color: var(--border);
+      color: var(--text-primary);
+    }
+
+    .btn-danger {
+      background-color: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.28);
+      color: var(--danger);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border);
+      font-size: 13px;
+      padding: 9px 12px;
+    }
+
+    .btn-block { width: 100%; }
+    .btn-row { display: flex; gap: 10px; }
+
+    /* Scanner caméra */
+    .scanner-box {
+      width: 100%;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background-color: #0B0D12;
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      min-height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .scanner-box video {
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+    }
+
+    .scanner-msg {
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    /* Liens marché */
+    .market-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .market-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 12px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: transform 0.14s ease, border-color 0.18s ease;
+    }
+
+    .market-btn:active {
+      transform: scale(0.97);
+      border-color: var(--amber);
+    }
+
+    .market-btn-sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Formulaire */
+    .form-group { margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .cover-picker-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .cover-preview-box {
+      width: 84px;
+      height: 112px;
+      border-radius: 12px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    .cover-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cover-actions {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Spinner loader */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Résultat Brocante */
+    .brocante-result {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .brocante-thumb {
+      width: 74px;
+      height: 98px;
+      border-radius: 12px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .brocante-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Bottom Navigation iOS (3 onglets) */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: rgba(15, 17, 23, 0.84);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom);
+      z-index: 40;
+    }
+
+    .tab-bar-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      height: 62px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.18s ease, transform 0.12s ease;
+    }
+
+    .tab-btn:active { transform: scale(0.92); }
+    .tab-btn.active { color: #8A96FF; }
+    .tab-btn[data-tab="brocante"].active { color: var(--amber); }
+
+    /* Modale Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(8, 10, 14, 0.76);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background-color: var(--bg-card);
+      border-top: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: 12px 16px calc(var(--safe-bottom) + 22px);
+      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(48px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 14px;
+    }
+
+    .detail-top {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .detail-cover {
+      width: 108px;
+      height: 144px;
+      border-radius: 14px;
+      overflow: hidden;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .detail-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .quick-price-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background-color: #242938;
+      border: 1px solid var(--border-strong);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden { display: none !important; }
+    .text-muted { color: var(--text-muted); font-size: 12px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="container">
+    <!-- BARRE SUPÉRIEURE -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="10.5" r="0.8" fill="#FFFFFF"/><circle cx="18" cy="13" r="0.8" fill="#FFFFFF"/></svg>
+        </div>
+        <div class="brand-name">Collecx</div>
+      </div>
+      <button type="button" class="icon-btn" aria-label="Paramètres" onclick="openSettingsModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09c-.74.02-1.25.44-1.51 1Z"/></svg>
+      </button>
+    </header>
+
+    <!-- VUE 1 : COLLECTION -->
+    <section id="view-collection" class="view-section active">
+      <!-- HERO CARD -->
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div class="hero-label">Valeur estimée</div>
+            <div id="hero-total-value" class="hero-value tabular">0 €</div>
+          </div>
+          <div class="hero-count-box">
+            <div id="hero-total-count" class="hero-count-num tabular">0</div>
+            <div class="hero-count-label">Jeux</div>
+          </div>
+        </div>
+        <div class="autosave-pill">
+          <span class="autosave-dot"></span>
+          <span id="autosave-text">Sauvegarde auto active</span>
+        </div>
+      </div>
+
+      <!-- DEUX GROS BOUTONS -->
+      <div class="quick-actions">
+        <button type="button" class="action-tile action-tile-primary" onclick="openAddForm()">
+          <div class="action-tile-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </div>
+          <div class="action-tile-title">Ajouter à ma collection</div>
+          <div class="action-tile-sub">Scan ou pochette auto</div>
+        </button>
+
+        <button type="button" class="action-tile action-tile-amber" onclick="switchTab('brocante')">
+          <div class="action-tile-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          </div>
+          <div class="action-tile-title">Prix brocante</div>
+          <div class="action-tile-sub">Vinted, eBay, LBC</div>
+        </button>
+      </div>
+
+      <!-- RECHERCHE & FILTRES -->
+      <div class="search-row">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search-input" type="search" class="input search-input" placeholder="Rechercher un jeu ou code-barres...">
+      </div>
+
+      <div id="console-filters" class="chips-scroll"></div>
+
+      <!-- GRILLE -->
+      <div id="games-grid" class="games-grid"></div>
+
+      <!-- ÉTAT VIDE -->
+      <div id="empty-state" class="empty-state hidden">
+        <div class="empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="10.5" r="0.8" fill="currentColor"/><circle cx="18" cy="13" r="0.8" fill="currentColor"/></svg>
+        </div>
+        <div class="empty-title">Ta collection est vide</div>
+        <p class="empty-desc">Ajoute ton premier jeu : la pochette est trouvée automatiquement et tout est sauvegardé sur ton iPhone.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" style="flex:1" onclick="openAddForm()">Ajouter un jeu</button>
+          <button type="button" class="btn btn-ghost" onclick="addExampleGame()">Voir un exemple</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 2 : BROCANTE -->
+    <section id="view-brocante" class="view-section">
+      <div class="panel-card panel-card-amber">
+        <div class="panel-title" style="color:#FDE68A;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          Vérifier prix brocante
+        </div>
+
+        <div id="brocante-reader" class="scanner-box">
+          <div class="scanner-msg">Caméra en pause. Lance le scan pour lire le code-barres au dos d'une boîte.</div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:14px;">
+          <button id="brocante-start-btn" type="button" class="btn btn-amber" style="flex:1" onclick="startScanner('brocante')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Scanner code-barres
+          </button>
+          <button id="brocante-stop-btn" type="button" class="btn btn-secondary hidden" style="flex:1" onclick="stopScanner()">Arrêter caméra</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="brocante-title-input">Nom du jeu ou code-barres</label>
+          <input id="brocante-title-input" type="text" class="input" placeholder="Ex : Zelda Wind Waker, GTA V...">
+        </div>
+
+        <div class="form-row" style="align-items:end;">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="brocante-console-select">Console</label>
+            <select id="brocante-console-select" class="select"></select>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="runBrocanteSearch()">Chercher</button>
+        </div>
+      </div>
+
+      <!-- Résultat Brocante -->
+      <div id="brocante-result-card" class="panel-card hidden">
+        <div class="brocante-result">
+          <div id="brocante-thumb" class="brocante-thumb">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div id="brocante-res-title" style="font-size:17px; font-weight:700; line-height:1.25;">-</div>
+            <div id="brocante-res-sub" class="text-muted mt-2"></div>
+            <div id="brocante-res-desc" class="text-muted mt-2" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;"></div>
+          </div>
+        </div>
+
+        <div class="form-label">Vérifier les vraies annonces en direct</div>
+        <div id="brocante-market-links" class="market-grid"></div>
+
+        <button type="button" class="btn btn-primary btn-block mt-3" onclick="transferBrocanteToAdd()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Ajouter ce jeu à ma collection
+        </button>
+      </div>
+    </section>
+
+    <!-- VUE 3 : AJOUTER / ÉDITER -->
+    <section id="view-add" class="view-section">
+      <div class="panel-card">
+        <div class="panel-title" id="form-heading">Ajouter à ma collection</div>
+
+        <!-- Scanner rapide intégré dans Ajouter -->
+        <div id="add-reader" class="scanner-box hidden">
+          <div class="scanner-msg">Caméra active...</div>
+        </div>
+        <div class="btn-row" style="margin-bottom:14px;">
+          <button id="add-start-scan-btn" type="button" class="btn btn-secondary" style="flex:1" onclick="startScanner('add')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+            Scanner le code-barres
+          </button>
+          <button id="add-stop-scan-btn" type="button" class="btn btn-danger hidden" style="flex:1" onclick="stopScanner()">Arrêter caméra</button>
+        </div>
+
+        <form id="game-form" onsubmit="saveGame(event)">
+          <input type="hidden" id="field-id">
+
+          <div class="form-group">
+            <label class="form-label" for="field-title">Titre du jeu *</label>
+            <div class="btn-row" style="gap:8px;">
+              <input id="field-title" type="text" class="input" required placeholder="Ex : Mario Kart 8 Deluxe" onblur="autoFetchCoverIfEmpty()">
+              <button id="btn-fetch-cover" type="button" class="btn btn-secondary" style="flex-shrink:0;" onclick="fetchCoverForForm()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                Pochette
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Aperçu pochette (auto ou photo)</label>
+            <div class="cover-picker-row">
+              <div id="cover-preview" class="cover-preview-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              </div>
+              <div class="cover-actions">
+                <label class="btn btn-secondary" style="font-size:13px; padding:10px 12px;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  Importer / prendre photo
+                  <input id="field-photo-file" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                </label>
+                <div id="cover-status" class="text-muted">Trouvée automatiquement sur Wikipédia.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="field-console">Console</label>
+              <select id="field-console" class="select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="field-condition">État</label>
+              <select id="field-condition" class="select">
+                <option value="Complet">Complet (boîte + notice)</option>
+                <option value="Boîte">Boîte sans notice</option>
+                <option value="Loose">Loose (disque/cartouche)</option>
+                <option value="Neuf">Neuf sous blister</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="field-market">Valeur actuelle (€)</label>
+              <input id="field-market" type="number" step="0.01" min="0" class="input tabular" placeholder="Ex : 25">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="field-paid">Prix payé (€)</label>
+              <input id="field-paid" type="number" step="0.01" min="0" class="input tabular" placeholder="Optionnel">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="field-barcode">Code-barres EAN</label>
+            <input id="field-barcode" type="text" class="input tabular" inputmode="numeric" placeholder="Rempli automatiquement au scan">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="field-notes">Notes</label>
+            <textarea id="field-notes" rows="2" class="textarea" placeholder="Édition, état du disque, lieu d'achat..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" style="flex:1">Enregistrer</button>
+            <button type="button" class="btn btn-secondary" onclick="switchTab('collection')">Annuler</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- BOTTOM NAVIGATION iOS (3 onglets) -->
+  <nav class="tab-bar" aria-label="Navigation principale">
+    <div class="tab-bar-inner">
+      <button type="button" class="tab-btn active" data-tab="collection" onclick="switchTab('collection')">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
+        <span>Collection</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="brocante" onclick="switchTab('brocante')">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+        <span>Brocante</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="add" onclick="openAddForm()">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+        <span>Ajouter</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODALE FICHE DÉTAILLÉE -->
+  <div id="detail-modal" class="modal-backdrop" onclick="if(event.target === this) closeModal('detail-modal')">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- MODALE PARAMÈTRES (DISCRÈTE) -->
+  <div id="settings-modal" class="modal-backdrop" onclick="if(event.target === this) closeModal('settings-modal')">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div style="font-size:18px; font-weight:700; margin-bottom:6px;">Paramètres &amp; stockage</div>
+      <p class="text-muted" style="margin-bottom:14px;">Tout est sauvegardé automatiquement dans la mémoire locale de ton navigateur.</p>
+      <div class="btn-row" style="flex-direction:column;">
+        <button type="button" class="btn btn-secondary btn-block" onclick="exportBackup()">Exporter une copie JSON</button>
+        <label class="btn btn-secondary btn-block">
+          Importer une copie JSON
+          <input type="file" accept="application/json" class="hidden" onchange="importBackup(event)">
+        </label>
+        <button type="button" class="btn btn-danger btn-block" onclick="confirmClearAll()">Effacer toute la collection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CONFIRMATION -->
+  <div id="confirm-modal" class="modal-backdrop" onclick="if(event.target === this) closeModal('confirm-modal')">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div id="confirm-title" style="font-size:17px; font-weight:700; margin-bottom:6px;">Confirmation</div>
+      <p id="confirm-msg" class="text-muted" style="font-size:14px; margin-bottom:16px;"></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" style="flex:1" onclick="closeModal('confirm-modal')">Annuler</button>
+        <button type="button" id="confirm-yes-btn" class="btn btn-danger" style="flex:1">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =================================================
+       CONSTANTES & ÉTAT GLOBAL
+    ================================================= */
+    const STORAGE_KEY = 'collecx_v2_data';
+    const META_KEY = 'collecx_v2_meta';
+    const CONSOLES = [
+      'Toutes', 'PS5', 'PS4', 'PS3', 'Xbox 360', 'Switch',
+      'GameCube', 'Wii', 'DS / 2DS', 'Game Boy / GBA', 'PC', 'Autre'
+    ];
+    const GAME_CONSOLES = CONSOLES.filter(c => c !== 'Toutes');
+
+    let games = [];
+    let selectedConsole = 'Toutes';
+    let currentTab = 'collection';
+    let pendingPhoto = '';
+    let brocanteDraft = { title: '', console: 'PS5', photo: '', barcode: '', description: '' };
+    let html5QrCode = null;
+    let activeScannerTarget = null;
+
+    /* =================================================
+       SAUVEGARDE 100 % AUTOMATIQUE (localStorage)
+    ================================================= */
+    function loadStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        games = raw ? JSON.parse(raw) : [];
+      } catch {
+        games = [];
+      }
+      updateAutoSaveLabel();
+    }
+
+    function saveStorage(message) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+        const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        localStorage.setItem(META_KEY, now);
+        updateAutoSaveLabel(now);
+        if (message) showToast(message);
+      } catch {
+        showToast('Stockage plein : essaie une image plus légère');
+      }
+    }
+
+    function updateAutoSaveLabel(timeStr) {
+      const savedTime = timeStr || localStorage.getItem(META_KEY);
+      const el = document.getElementById('autosave-text');
+      el.textContent = savedTime
+        ? `Sauvegarde auto active · ${savedTime}`
+        : 'Sauvegarde auto active';
+    }
+
+    /* =================================================
+       UTILITAIRES UI
+    ================================================= */
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2300);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function formatEuro(val) {
+      if (val === null || val === undefined || val === '' || isNaN(Number(val))) return null;
+      return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(val)) + ' €';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('settings-modal').classList.add('open');
+    }
+
+    function confirmAction(title, msg, callback) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      document.getElementById('confirm-yes-btn').onclick = () => {
+        closeModal('confirm-modal');
+        callback();
+      };
+      document.getElementById('confirm-modal').classList.add('open');
+    }
+
+    /* =================================================
+       LIENS DE MARCHÉ (VRAIES ANNONCES)
+    ================================================= */
+    function buildMarketLinksHtml(title, consoleName) {
+      const queryRaw = [title, consoleName && consoleName !== 'Autre' ? consoleName : ''].filter(Boolean).join(' ').trim();
+      const q = encodeURIComponent(queryRaw);
+      const links = [
+        {
+          name: 'Vinted',
+          sub: 'Annonces en direct',
+          url: `https://www.vinted.fr/catalog?search_text=${q}`
+        },
+        {
+          name: 'eBay vendus',
+          sub: 'Ventes réussies',
+          url: `https://www.ebay.fr/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`
+        },
+        {
+          name: 'Leboncoin',
+          sub: 'Jeux vidéo',
+          url: `https://www.leboncoin.fr/recherche?category=43&text=${q}`
+        },
+        {
+          name: 'PriceCharting',
+          sub: 'Cote rétro & PAL',
+          url: `https://www.pricecharting.com/search-products?q=${q}&type=prices`
+        }
+      ];
+
+      return links.map(l => `
+        <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="market-btn">
+          <div>
+            <span>${l.name}</span>
+            <span class="market-btn-sub">${l.sub}</span>
+          </div>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      `).join('');
+    }
+
+    /* =================================================
+       NAVIGATION
+    ================================================= */
+    function switchTab(tab) {
+      if (activeScannerTarget && tab !== activeScannerTarget) {
+        stopScanner();
+      }
+      currentTab = tab;
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      if (tab === 'collection') renderCollection();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =================================================
+       RECHERCHE AUTO D'IMAGES (WIKIPEDIA FR & EN)
+    ================================================= */
+    async function fetchGameInfoFromWiki(title) {
+      if (!title || title.trim().length < 2) return null;
+      const cleanTitle = title.trim();
+      const langs = ['fr', 'en'];
+
+      for (const lang of langs) {
+        try {
+          const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanTitle + ' jeu vidéo')}&utf8=&format=json&origin=*&srlimit=1`;
+          const resSearch = await fetch(lang === 'fr' ? searchUrl : `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanTitle + ' video game')}&utf8=&format=json&origin=*&srlimit=1`);
+          if (!resSearch.ok) continue;
+          const dataSearch = await resSearch.json();
+          const hit = dataSearch?.query?.search?.[0];
+          if (!hit) continue;
+
+          const detailUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(hit.title)}&prop=pageimages|extracts&exintro=1&explaintext=1&pithumbsize=500&format=json&origin=*`;
+          const resDetail = await fetch(detailUrl);
+          if (!resDetail.ok) continue;
+          const dataDetail = await resDetail.json();
+          const pages = dataDetail?.query?.pages || {};
+          const page = Object.values(pages)[0];
+          if (page && page.thumbnail && page.thumbnail.source) {
+            return {
+              title: page.title || cleanTitle,
+              photo: page.thumbnail.source,
+              description: (page.extract || '').slice(0, 180)
+            };
+          }
+        } catch {
+          // On passe à la langue suivante silencieusement
+        }
+      }
+      return null;
+    }
+
+    async function fetchTitleFromBarcode(barcode) {
+      try {
+        const res = await fetch(`https://world.openproductsfacts.org/api/v0/product/${encodeURIComponent(barcode)}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.status === 1 && data?.product?.product_name) {
+            return {
+              title: data.product.product_name,
+              photo: data.product.image_front_url || ''
+            };
+          }
+        }
+      } catch {}
+      return null;
+    }
+
+    async function autoFetchCoverIfEmpty() {
+      if (!pendingPhoto && document.getElementById('field-title').value.trim().length >= 3) {
+        await fetchCoverForForm(true);
+      }
+    }
+
+    async function fetchCoverForForm(silent = false) {
+      const title = document.getElementById('field-title').value.trim();
+      if (!title) {
+        if (!silent) showToast('Entre d’abord un titre');
+        return;
+      }
+      const btn = document.getElementById('btn-fetch-cover');
+      const status = document.getElementById('cover-status');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span>`;
+      status.textContent = 'Recherche de la pochette...';
+
+      const info = await fetchGameInfoFromWiki(title);
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Pochette`;
+
+      if (info && info.photo) {
+        pendingPhoto = info.photo;
+        updateCoverPreview(pendingPhoto);
+        status.textContent = 'Pochette trouvée automatiquement.';
+        if (!silent) showToast('Pochette trouvée');
+      } else {
+        status.textContent = 'Aucune pochette trouvée. Tu peux importer une photo.';
+        if (!silent) showToast('Image introuvable sur Wikipédia');
+      }
+    }
+
+    /* =================================================
+       COLLECTION : RENDU & FILTRES
+    ================================================= */
+    function initControls() {
+      document.getElementById('console-filters').innerHTML = CONSOLES.map(c => `
+        <button type="button" class="chip ${c === selectedConsole ? 'active' : ''}" onclick="setConsoleFilter('${c}')">${c}</button>
+      `).join('');
+
+      const optionsHtml = GAME_CONSOLES.map(c => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('field-console').innerHTML = optionsHtml;
+      document.getElementById('brocante-console-select').innerHTML = optionsHtml;
+
+      document.getElementById('search-input').addEventListener('input', renderCollection);
+    }
+
+    function setConsoleFilter(c) {
+      selectedConsole = c;
+      document.querySelectorAll('#console-filters .chip').forEach(el => {
+        el.classList.toggle('active', el.textContent === c);
+      });
+      renderCollection();
+    }
+
+    function renderCollection() {
+      const totalValue = games.reduce((acc, g) => acc + (Number(g.marketPrice) || 0), 0);
+      document.getElementById('hero-total-value').textContent = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(totalValue) + ' €';
+      document.getElementById('hero-total-count').textContent = games.length;
+
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const filtered = games.filter(g => {
+        const matchConsole = selectedConsole === 'Toutes' || g.console === selectedConsole;
+        const matchQ = !q || (g.title || '').toLowerCase().includes(q) || (g.barcode || '').toLowerCase().includes(q);
+        return matchConsole && matchQ;
+      });
+
+      const grid = document.getElementById('games-grid');
+      const empty = document.getElementById('empty-state');
+
+      if (games.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="panel-card" style="grid-column:1/-1; text-align:center;"><span class="text-muted">Aucun jeu ne correspond à ta recherche.</span></div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(g => {
+        const priceStr = formatEuro(g.marketPrice);
+        return `
+          <article class="game-card" onclick="openDetailModal('${g.id}')">
+            <div class="card-top-badges">
+              <span class="pill-badge">${escapeHtml(g.console || 'Autre')}</span>
+              ${priceStr ? `<span class="pill-badge pill-price tabular">${priceStr}</span>` : ''}
+            </div>
+            ${g.photo
+              ? `<img src="${escapeHtml(g.photo)}" alt="${escapeHtml(g.title)}" loading="lazy" onerror="this.style.display='none'">`
+              : `<div class="card-no-img">
+                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                   <span>Sans pochette</span>
+                 </div>`
+            }
+            <div class="card-overlay-bottom">
+              <div class="card-title">${escapeHtml(g.title)}</div>
+              <div class="card-meta">${escapeHtml(g.condition || 'Complet')}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function addExampleGame() {
+      const demo = {
+        id: 'demo_' + Date.now(),
+        title: 'The Legend of Zelda: The Wind Waker',
+        console: 'GameCube',
+        condition: 'Complet',
+        marketPrice: 55,
+        paidPrice: 20,
+        barcode: '0045496390358',
+        photo: '',
+        notes: 'Exemple ajouté — tu peux le modifier ou le supprimer.',
+        updatedAt: Date.now()
+      };
+      games.unshift(demo);
+      saveStorage('Exemple ajouté');
+      renderCollection();
+      fetchGameInfoFromWiki(demo.title).then(info => {
+        if (info && info.photo) {
+          const item = games.find(x => x.id === demo.id);
+          if (item) {
+            item.photo = info.photo;
+            saveStorage();
+            renderCollection();
+          }
+        }
+      });
+    }
+
+    /* =================================================
+       MODALE DÉTAIL & MISE À JOUR RAPIDE DU PRIX
+    ================================================= */
+    function openDetailModal(id) {
+      const g = games.find(x => x.id === id);
+      if (!g) return;
+
+      document.getElementById('detail-content').innerHTML = `
+        <div class="detail-top">
+          <div class="detail-cover">
+            ${g.photo
+              ? `<img src="${escapeHtml(g.photo)}" alt="${escapeHtml(g.title)}">`
+              : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`
+            }
+          </div>
+          <div style="flex:1; min-width:0;">
+            <h2 style="font-size:19px; font-weight:700; line-height:1.25; margin-bottom:8px;">${escapeHtml(g.title)}</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <span class="pill-badge">${escapeHtml(g.console)}</span>
+              <span class="pill-badge" style="background:var(--bg-surface);">${escapeHtml(g.condition)}</span>
+            </div>
+            ${g.barcode ? `<div class="text-muted tabular">EAN : ${escapeHtml(g.barcode)}</div>` : ''}
+            ${formatEuro(g.paidPrice) ? `<div class="text-muted mt-2 tabular">Payé : ${formatEuro(g.paidPrice)}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="form-label">Mise à jour rapide de la valeur (€)</div>
+        <div class="quick-price-row">
+          <input id="quick-price-input" type="number" step="0.01" min="0" class="input tabular" value="${g.marketPrice !== null && g.marketPrice !== undefined ? g.marketPrice : ''}" placeholder="Prix actuel (€)">
+          <button type="button" class="btn btn-primary" onclick="updateQuickPrice('${g.id}')">OK</button>
+        </div>
+
+        ${g.notes ? `<div class="panel-card" style="padding:12px; margin-bottom:14px;"><div class="form-label">Notes</div><div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(g.notes)}</div></div>` : ''}
+
+        <div class="form-label">Vérifier les vraies annonces en direct</div>
+        <div class="market-grid" style="margin-bottom:16px;">
+          ${buildMarketLinksHtml(g.title, g.console)}
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="editGame('${g.id}')">Modifier</button>
+          <button type="button" class="btn btn-danger" onclick="deleteGame('${g.id}')">Supprimer</button>
+        </div>
+      `;
+      document.getElementById('detail-modal').classList.add('open');
+    }
+
+    function updateQuickPrice(id) {
+      const val = document.getElementById('quick-price-input').value;
+      const g = games.find(x => x.id === id);
+      if (!g) return;
+      g.marketPrice = val === '' ? null : Number(val);
+      g.updatedAt = Date.now();
+      saveStorage('Valeur mise à jour');
+      renderCollection();
+    }
+
+    function deleteGame(id) {
+      confirmAction('Supprimer ce jeu ?', 'Il sera retiré définitivement de ta collection.', () => {
+        games = games.filter(g => g.id !== id);
+        saveStorage('Jeu supprimé');
+        closeModal('detail-modal');
+        renderCollection();
+      });
+    }
+
+    /* =================================================
+       FORMULAIRE AJOUT / ÉDITION
+    ================================================= */
+    function openAddForm(prefill = null) {
+      document.getElementById('form-heading').textContent = prefill && prefill.id ? 'Modifier le jeu' : 'Ajouter à ma collection';
+      document.getElementById('field-id').value = (prefill && prefill.id) || '';
+      document.getElementById('field-title').value = (prefill && prefill.title) || '';
+      document.getElementById('field-console').value = (prefill && prefill.console) || 'PS5';
+      document.getElementById('field-condition').value = (prefill && prefill.condition) || 'Complet';
+      document.getElementById('field-market').value = (prefill && prefill.marketPrice !== null && prefill.marketPrice !== undefined) ? prefill.marketPrice : '';
+      document.getElementById('field-paid').value = (prefill && prefill.paidPrice !== null && prefill.paidPrice !== undefined) ? prefill.paidPrice : '';
+      document.getElementById('field-barcode').value = (prefill && prefill.barcode) || '';
+      document.getElementById('field-notes').value = (prefill && prefill.notes) || '';
+      document.getElementById('field-photo-file').value = '';
+
+      pendingPhoto = (prefill && prefill.photo) || '';
+      updateCoverPreview(pendingPhoto);
+      document.getElementById('cover-status').textContent = pendingPhoto
+        ? 'Pochette prête.'
+        : 'Trouvée automatiquement sur Wikipédia.';
+
+      switchTab('add');
+    }
+
+    function editGame(id) {
+      const g = games.find(x => x.id === id);
+      if (!g) return;
+      closeModal('detail-modal');
+      openAddForm(g);
+    }
+
+    function updateCoverPreview(src) {
+      const el = document.getElementById('cover-preview');
+      el.innerHTML = src
+        ? `<img src="${escapeHtml(src)}" alt="Pochette" onerror="this.style.display='none'">`
+        : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 360;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          pendingPhoto = canvas.toDataURL('image/jpeg', 0.72);
+          updateCoverPreview(pendingPhoto);
+          document.getElementById('cover-status').textContent = 'Photo compressée et prête.';
+          showToast('Photo ajoutée');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveGame(event) {
+      event.preventDefault();
+      const id = document.getElementById('field-id').value || ('g_' + Date.now());
+      const marketRaw = document.getElementById('field-market').value;
+      const paidRaw = document.getElementById('field-paid').value;
+
+      const game = {
+        id,
+        title: document.getElementById('field-title').value.trim(),
+        console: document.getElementById('field-console').value,
+        condition: document.getElementById('field-condition').value,
+        marketPrice: marketRaw === '' ? null : Number(marketRaw),
+        paidPrice: paidRaw === '' ? null : Number(paidRaw),
+        barcode: document.getElementById('field-barcode').value.trim(),
+        photo: pendingPhoto || '',
+        notes: document.getElementById('field-notes').value.trim(),
+        updatedAt: Date.now()
+      };
+
+      const idx = games.findIndex(x => x.id === id);
+      if (idx >= 0) games[idx] = game;
+      else games.unshift(game);
+
+      saveStorage(idx >= 0 ? 'Jeu mis à jour' : 'Jeu ajouté');
+      switchTab('collection');
+    }
+
+    /* =================================================
+       MODE BROCANTE
+    ================================================= */
+    async function runBrocanteSearch(forcedInput) {
+      const input = (forcedInput !== undefined ? forcedInput : document.getElementById('brocante-title-input').value).trim();
+      const consoleName = document.getElementById('brocante-console-select').value;
+      if (!input) {
+        showToast('Saisis un nom de jeu ou scanne un code-barres');
+        return;
+      }
+
+      const isBarcode = /^\d{8,14}$/.test(input);
+      const card = document.getElementById('brocante-result-card');
+      const titleEl = document.getElementById('brocante-res-title');
+      const subEl = document.getElementById('brocante-res-sub');
+      const descEl = document.getElementById('brocante-res-desc');
+      const thumbEl = document.getElementById('brocante-thumb');
+      const linksEl = document.getElementById('brocante-market-links');
+
+      card.classList.remove('hidden');
+      titleEl.textContent = input;
+      subEl.textContent = `${consoleName} · Recherche en cours...`;
+      descEl.textContent = '';
+      thumbEl.innerHTML = `<span class="spinner"></span>`;
+      linksEl.innerHTML = buildMarketLinksHtml(input, consoleName);
+
+      brocanteDraft = {
+        title: isBarcode ? '' : input,
+        console: consoleName,
+        photo: '',
+        barcode: isBarcode ? input : '',
+        description: ''
+      };
+
+      if (isBarcode) {
+        const product = await fetchTitleFromBarcode(input);
+        if (product && product.title) {
+          brocanteDraft.title = product.title;
+          brocanteDraft.photo = product.photo || '';
+          document.getElementById('brocante-title-input').value = product.title;
+        }
+      }
+
+      const wikiTarget = brocanteDraft.title || input;
+      const wiki = await fetchGameInfoFromWiki(wikiTarget);
+      if (wiki) {
+        if (!brocanteDraft.title) brocanteDraft.title = wiki.title;
+        if (!brocanteDraft.photo && wiki.photo) brocanteDraft.photo = wiki.photo;
+        brocanteDraft.description = wiki.description || '';
+      }
+
+      const finalTitle = brocanteDraft.title || input;
+      titleEl.textContent = finalTitle;
+      subEl.textContent = `${consoleName}${brocanteDraft.barcode ? ' · EAN ' + brocanteDraft.barcode : ''}`;
+      descEl.textContent = brocanteDraft.description || '';
+      thumbEl.innerHTML = brocanteDraft.photo
+        ? `<img src="${escapeHtml(brocanteDraft.photo)}" alt="">`
+        : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
+      linksEl.innerHTML = buildMarketLinksHtml(finalTitle, consoleName);
+    }
+
+    function transferBrocanteToAdd() {
+      openAddForm({
+        title: brocanteDraft.title || document.getElementById('brocante-title-input').value.trim(),
+        console: brocanteDraft.console || document.getElementById('brocante-console-select').value,
+        photo: brocanteDraft.photo || '',
+        barcode: brocanteDraft.barcode || ''
+      });
+    }
+
+    /* =================================================
+       SCANNER CAMÉRA (PARTAGÉ BROCANTE & AJOUTER)
+    ================================================= */
+    async function startScanner(target) {
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Librairie de scan indisponible hors-ligne');
+        return;
+      }
+      await stopScanner();
+      activeScannerTarget = target;
+      const boxId = target === 'brocante' ? 'brocante-reader' : 'add-reader';
+      const box = document.getElementById(boxId);
+      box.classList.remove('hidden');
+      box.innerHTML = '';
+
+      if (target === 'brocante') {
+        document.getElementById('brocante-start-btn').classList.add('hidden');
+        document.getElementById('brocante-stop-btn').classList.remove('hidden');
+      } else {
+        document.getElementById('add-start-scan-btn').classList.add('hidden');
+        document.getElementById('add-stop-scan-btn').classList.remove('hidden');
+      }
+
+      try {
+        html5QrCode = new Html5Qrcode(boxId);
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 110 } },
+          async (decodedText) => {
+            if (navigator.vibrate) navigator.vibrate(50);
+            const currentTarget = activeScannerTarget;
+            await stopScanner();
+            showToast('Code-barres scanné');
+
+            if (currentTarget === 'brocante') {
+              document.getElementById('brocante-title-input').value = decodedText;
+              runBrocanteSearch(decodedText);
+            } else {
+              document.getElementById('field-barcode').value = decodedText;
+              const product = await fetchTitleFromBarcode(decodedText);
+              if (product && product.title) {
+                document.getElementById('field-title').value = product.title;
+                if (product.photo) {
+                  pendingPhoto = product.photo;
+                  updateCoverPreview(pendingPhoto);
+                } else {
+                  await fetchCoverForForm(true);
+                }
+              } else {
+                showToast('Code-barres ajouté, saisis le titre');
+                document.getElementById('field-title').focus();
+              }
+            }
+          },
+          () => {}
+        );
+      } catch {
+        showToast('Accès caméra refusé ou indisponible');
+        stopScanner();
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode) {
+        try {
+          await html5QrCode.stop();
+          html5QrCode.clear();
+        } catch {}
+        html5QrCode = null;
+      }
+      document.getElementById('brocante-start-btn').classList.remove('hidden');
+      document.getElementById('brocante-stop-btn').classList.add('hidden');
+      document.getElementById('add-start-scan-btn').classList.remove('hidden');
+      document.getElementById('add-stop-scan-btn').classList.add('hidden');
+      document.getElementById('add-reader').classList.add('hidden');
+      document.getElementById('brocante-reader').innerHTML = `<div class="scanner-msg">Caméra en pause. Lance le scan pour lire le code-barres au dos d'une boîte.</div>`;
+      activeScannerTarget = null;
+    }
+
+    /* =================================================
+       OUTILS DISCRETS (PARAMÈTRES)
+    ================================================= */
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(games, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `collecx-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Copie exportée');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const list = Array.isArray(parsed) ? parsed : (parsed.games || []);
+          games = list;
+          saveStorage(`${list.length} jeux importés`);
+          renderCollection();
+          closeModal('settings-modal');
+        } catch {
+          showToast('Fichier invalide');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmClearAll() {
+      closeModal('settings-modal');
+      confirmAction('Effacer toute la collection ?', 'Toutes tes données locales seront supprimées.', () => {
+        games = [];
+        saveStorage('Collection effacée');
+        renderCollection();
+      });
+    }
+
+    /* =================================================
+       INITIALISATION
+    ================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      initControls();
+      loadStorage();
+      renderCollection();
+    });
+  </script>
+</body>
+</html>
